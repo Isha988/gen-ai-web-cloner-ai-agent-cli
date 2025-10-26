@@ -2,6 +2,7 @@
 import { Command } from "commander";
 import chalk from "chalk";
 import readlineSync from "readline-sync";
+import { runAgentChat } from "./agent.js";
 
 const program = new Command();
 
@@ -23,8 +24,7 @@ program
   .description("Let's chat with the AI")
   .action(() => {
     console.log(chalk.cyan.bold("Welcome to Website Cloner CLI"));
-    const userInput = readlineSync.question("What do you want to chat about?");
-    console.log(chalk.gray("You entered:"), chalk.whiteBright(userInput));
+    runAgentChat();
   });
 
 program.parseAsync(process.argv);
