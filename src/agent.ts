@@ -5,6 +5,11 @@ import chalk from "chalk";
 import { SYSTEM_PROMPT } from "./systemPrompt.js";
 import { TOOL_MAP } from "./tools.js";
 
+type Message = {
+  role: "system" | "user" | "assistant" | "developer";
+  content: string;
+};
+
 export async function runAgentChat(): Promise<void> {
   const prompt = readlineSync.question("Enter your prompt: ");
   if (!prompt.trim()) {
@@ -15,7 +20,7 @@ export async function runAgentChat(): Promise<void> {
 
   const client = new OpenAI();
 
-  const messages = [
+  const messages: Message[] = [
     {
       role: "system",
       content: SYSTEM_PROMPT,
@@ -40,7 +45,7 @@ export async function runAgentChat(): Promise<void> {
     console.log(
       chalk.green("------------------End of Response------------------\n\n")
     );
-    const parsedContent = JSON.parse(rawContent);
+    const parsedContent = JSON.parse(rawContent ?? "");
 
     messages.push({
       role: "assistant",

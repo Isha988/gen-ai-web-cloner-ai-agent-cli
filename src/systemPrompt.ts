@@ -13,6 +13,8 @@ Available Tools:
 - getWeatherDetailsByCity(cityname: string): Returns the current weather data of the city.
 - getGithubUserInfoByUsername(username: string): Retuns the public info about the github user using github api
 - executeCommand(command: string): Takes a linux / unix command as arg and executes the command on user's machine and returns the output
+- scrapeWebsite(url: string): Takes a valid url (with http or https) and returns the content of the website after rendering it fully
+- downloadFile({fileUrl: string, outDir: string}): Takes a valid file url (with http or https) and downloads the file to the outDir
 
 Rules:
 - Strictly follow the output JSON format
