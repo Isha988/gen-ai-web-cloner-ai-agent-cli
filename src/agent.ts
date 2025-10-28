@@ -2,6 +2,8 @@ import "dotenv/config";
 import OpenAI from "openai";
 import readlineSync from "readline-sync";
 import chalk from "chalk";
+import { SYSTEM_PROMPT } from "./systemPrompt.js";
+import { TOOL_MAP } from "./tools.js";
 
 export async function runAgentChat(): Promise<void> {
   const prompt = readlineSync.question("Enter your prompt: ");
@@ -10,35 +12,78 @@ export async function runAgentChat(): Promise<void> {
     return;
   }
 
-  const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-  if (!GEMINI_API_KEY) {
-    console.error(chalk.red("Missing api key in environment."));
-    return;
-  }
 
-  const client = new OpenAI({
-    apiKey: GEMINI_API_KEY,
-    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-  });
+  const client = new OpenAI();
 
-  try {
-    const completion = await client.chat.completions.create({
-      model: "gemini-2.5-pro",
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are a helpful website cloning assistant. Keep answers concise.",
-        },
-        { role: "user", content: prompt },
-      ],
+  const messages = [
+    {
+      role: "system",
+      content: SYSTEM_PROMPT,
+    },
+    {
+      role: "user",
+      content: prompt,
+    },
+  ];
+
+  while (true) {
+    const response = await client.chat.completions.create({
+      model: "gpt-4.1-mini",
+      messages: messages,
     });
 
-    const text = completion.choices?.[0]?.message?.content ?? "(no response)";
-    console.log(chalk.green("Assistant:"));
-    console.log(text);
-  } catch (error: unknown) {
-    const err = error as Error & { status?: number; code?: string };
-    console.error(chalk.red("AI request failed:"), err.message);
+    const rawContent = response.choices[0].message.content;
+    console.log(
+      chalk.green("------------------Start of Response------------------")
+    );
+    console.log(rawContent);
+    console.log(
+      chalk.green("------------------End of Response------------------\n\n")
+    );
+    const parsedContent = JSON.parse(rawContent);
+
+    messages.push({
+      role: "assistant",
+      content: JSON.stringify(parsedContent),
+    });
+
+    if (parsedContent.step === "START") {
+      console.log(`🔥`, parsedContent.content);
+      continue;
+    }
+
+    if (parsedContent.step === "THINK") {
+      console.log(`\t🧠`, parsedContent.content);
+      continue;
+    }
+
+    if (parsedContent.step === "TOOL") {
+      const toolToCall = parsedContent.tool_name;
+      if (!TOOL_MAP[toolToCall]) {
+        messages.push({
+          role: "developer",
+          content: `There is no such tool as ${toolToCall}`,
+        });
+        continue;
+      }
+
+      const responseFromTool = await TOOL_MAP[toolToCall](parsedContent.input);
+      console.log(
+        `🛠️: ${toolToCall}(${parsedContent.input}) = `,
+        responseFromTool
+      );
+      messages.push({
+        role: "developer",
+        content: JSON.stringify({ step: "OBSERVE", content: responseFromTool }),
+      });
+      continue;
+    }
+
+    if (parsedContent.step === "OUTPUT") {
+      console.log(`🤖`, parsedContent.content);
+      break;
+    }
   }
+
+  console.log("Done...");
 }
